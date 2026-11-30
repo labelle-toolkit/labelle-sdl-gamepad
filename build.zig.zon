@@ -2,7 +2,7 @@
     .fingerprint = 0x4a737a620d6eeacc,
     .name = .labelle_sdl_gamepad,
     .version = "0.1.0",
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         // Frozen cross-backend gamepad event contract (GamepadEvent /
         // GamepadDescription, core#18). Imported under the `labelle_core`
