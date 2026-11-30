@@ -26,7 +26,7 @@ pub fn build(b: *std.Build) void {
         []const u8,
         "sdl-prefix",
         "SDL2 install prefix (auto-detected on macOS Homebrew, unused on Linux/Windows)",
-    ) orelse detectSdlPrefix(target.result.os.tag, builtin.target.os.tag);
+    ) orelse detectSdlPrefix(b, target.result.os.tag, builtin.target.os.tag);
 
     const core_dep = b.dependency("labelle_core", .{ .target = target, .optimize = optimize });
     const core_mod = core_dep.module("labelle-core");
@@ -68,7 +68,7 @@ pub fn build(b: *std.Build) void {
     });
     if (target_is_desktop) {
         if (sdl_prefix.len != 0) {
-            tests.root_module.addLibraryPath(.{ .cwd_relative = b.pathJoin(&.{ sdl_prefix, "lib" }) });
+            tests.root_module.addLibraryPath(b.graph.cwdRelativePath(b.pathJoin(&.{ sdl_prefix, "lib" })));
         }
         tests.root_module.linkSystemLibrary("SDL2", .{});
         tests.root_module.link_libc = true;
@@ -99,21 +99,28 @@ pub fn build(b: *std.Build) void {
 
 /// Best-effort SDL2 prefix detection for a NATIVE macOS host build only.
 /// Returns "" when cross-compiling or on Linux/Windows (system search). No
-/// `@cImport`/include path is needed — the source uses `extern fn`, so only
-/// the library path matters for the link.
-fn detectSdlPrefix(target_os: std.Target.Os.Tag, host_os: std.Target.Os.Tag) []const u8 {
+/// include path is needed — the source uses `extern fn`, so only the library
+/// path matters for the link.
+///
+/// The prefix only feeds this package's own host test binary, so the probe is
+/// skipped when the package is built as a dependency: the consuming backend
+/// links SDL2 itself, and its configure cache is not poisoned on our behalf.
+fn detectSdlPrefix(b: *std.Build, target_os: std.Target.Os.Tag, host_os: std.Target.Os.Tag) []const u8 {
+    if (!b.isRoot()) return "";
     if (target_os != .macos or host_os != .macos) return "";
-    if (dirExists("/opt/homebrew/lib")) return "/opt/homebrew";
-    if (dirExists("/usr/local/lib")) return "/usr/local";
+    if (dirExists(b, "/opt/homebrew/lib")) return "/opt/homebrew";
+    if (dirExists(b, "/usr/local/lib")) return "/usr/local";
     return "";
 }
 
-fn dirExists(path: []const u8) bool {
-    // std.fs.cwd() was removed in 0.16; the build runner doesn't link libc.
-    // Use an ad-hoc Io.Threaded to probe the absolute path.
-    var threaded = std.Io.Threaded.init(std.heap.page_allocator, .{});
-    defer threaded.deinit();
-    const io = threaded.io();
-    std.Io.Dir.accessAbsolute(io, path, .{}) catch return false;
+/// Host filesystem probe at configure time. Zig 0.17 caches the configure
+/// result, so a probe whose answer shapes the graph has to be declared. The
+/// declared form (`b.dependOnDirectoryMetadata`) fails the configure with
+/// `FileSystemFailure` when the path does not exist, which is exactly the
+/// case being asked about, so the probe poisons the configure cache instead:
+/// build() runs again on the next `zig build`, as it did on every 0.16 build.
+fn dirExists(b: *std.Build, path: []const u8) bool {
+    b.graph.poisonCache();
+    std.Io.Dir.accessAbsolute(b.graph.io, path, .{}) catch return false;
     return true;
 }
