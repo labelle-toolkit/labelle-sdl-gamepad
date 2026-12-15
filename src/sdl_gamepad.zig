@@ -17,7 +17,8 @@
 //! The desktop render backends (raylib, bgfx, wgpu) depend on this ONE copy
 //! (a dependency in their `build.zig.zon`), so the Switch/8BitDo raw-HID
 //! handshake that their windowing layers (e.g. GLFW in raylib) cannot decode
-//! is closed once, everywhere. The SDL RENDER backend keeps its OWN
+//! is closed once, everywhere — when the game turns HIDAPI on (it is OFF by
+//! default; see `hidapi_enabled` below). The SDL RENDER backend keeps its OWN
 //! SDL event loop and must NOT route through here (two `SDL_PollEvent`
 //! consumers on one queue would steal each other's events).
 //!
