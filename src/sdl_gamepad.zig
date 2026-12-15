@@ -10,13 +10,15 @@
 //! belongs beside the render backends that already link SDL. This module is
 //! the relocated counterpart of the old `labelle-core/src/gamepad_source/
 //! desktop.zig` (core#28 / core#30 revert), placed exactly where the Android
-//! gamepad STATE already lives — in the assembler, consumed through the
-//! backend `Impl` seam (see `backends/sokol/src/android_gamepad_state.zig`).
+//! gamepad STATE already lives — outside core, consumed through the
+//! backend `Impl` seam (see labelle-android-gamepad's
+//! `src/android_gamepad_state.zig`).
 //!
-//! Both the raylib AND sokol DESKTOP backends depend on this ONE copy (via a
-//! `.path = "../sdl_gamepad"` dependency in their `build.zig.zon`), so the
-//! Switch/8BitDo raw-HID handshake that GLFW (raylib) and sokol_app cannot
-//! decode is closed once, everywhere. The SDL RENDER backend keeps its OWN
+//! The desktop render backends (raylib, bgfx, wgpu) depend on this ONE copy
+//! (a dependency in their `build.zig.zon`), so the Switch/8BitDo raw-HID
+//! handshake that their windowing layers (e.g. GLFW in raylib) cannot decode
+//! is closed once, everywhere — when the game turns HIDAPI on (it is OFF by
+//! default; see `hidapi_enabled` below). The SDL RENDER backend keeps its OWN
 //! SDL event loop and must NOT route through here (two `SDL_PollEvent`
 //! consumers on one queue would steal each other's events).
 //!
@@ -61,7 +63,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 
 // labelle-core supplies the cross-backend gamepad event contract. The
-// consuming backend (raylib/sokol) `overrideImport`s its OWN unified
+// consuming desktop backend `overrideImport`s its OWN unified
 // `labelle-core` module onto this one (under the `"labelle_core"` key — see
 // this package's build.zig), so the `GamepadEvent`/`GamepadDescription`
 // values produced here are the SAME core types the backend's `input` module
