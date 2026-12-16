@@ -14,9 +14,9 @@
 //! backend `Impl` seam (see labelle-android-gamepad's
 //! `src/android_gamepad_state.zig`).
 //!
-//! The desktop render backends (raylib, bgfx, wgpu) depend on this ONE copy
+//! The desktop render backends (bgfx, wgpu) depend on this ONE copy
 //! (a dependency in their `build.zig.zon`), so the Switch/8BitDo raw-HID
-//! handshake that their windowing layers (e.g. GLFW in raylib) cannot decode
+//! handshake that their windowing layers (e.g. GLFW) cannot decode
 //! is closed once, everywhere — when the game turns HIDAPI on (it is OFF by
 //! default; see `hidapi_enabled` below). The SDL RENDER backend keeps its OWN
 //! SDL event loop and must NOT route through here (two `SDL_PollEvent`
@@ -36,11 +36,11 @@
 //! `isButtonPressed`/`axisValue`) plus the detection surface
 //! (`pollEvents`/`describe`). Slots are dense 0..MAX_GAMEPADS-1 indices
 //! assigned on connect (lowest free slot wins) and freed on disconnect,
-//! matching the raylib-compatible "gamepad index" model the engine uses.
+//! matching the "gamepad index" model the engine uses.
 //!
 //! ## Numbering
 //!
-//! Buttons and axes are reported in the canonical, raylib-compatible numbering
+//! Buttons and axes are reported in the engine's canonical numbering
 //! (see `sdlButtonToCanonical` / `sdlAxisToCanonical`). The trigger axes also
 //! synthesize the analog-trigger buttons (`left_trigger_2`/`right_trigger_2`)
 //! when they cross a threshold, so a backend that only reads buttons still
@@ -90,13 +90,12 @@ pub const is_desktop = blk: {
     };
 };
 
-/// Max simultaneously-tracked controllers. Matches the raylib backend's
-/// 4-pad assumption; slots are dense 0..MAX_GAMEPADS-1.
+/// Max simultaneously-tracked controllers: 4; slots are dense 0..MAX_GAMEPADS-1.
 pub const MAX_GAMEPADS: usize = 4;
 
-// ── Canonical numbering (raylib-compatible) ─────────────────────────────
+// ── Canonical numbering ─────────────────────────────────────────────────
 //
-// Buttons (u32): the same values the raylib backend and engine already use.
+// Buttons (u32): the same values the engine's `GamepadButton` uses.
 pub const Button = struct {
     pub const left_face_up: u32 = 1;
     pub const left_face_right: u32 = 2;
@@ -681,7 +680,7 @@ pub const Source = struct {
 
     /// Diagnostic enumeration: one entry per slot (0..MAX_GAMEPADS-1), in
     /// slot order, with `connected=false` for free slots — matching the
-    /// fixed-slot snapshot the raylib backend's `describeGamepads` documents.
+    /// fixed-slot snapshot labelle-core's `describeGamepads` contract documents.
     /// Free slots are emitted with an empty name and default source class.
     pub fn describe(out: []GamepadDescription) usize {
         if (comptime !is_desktop) return 0;

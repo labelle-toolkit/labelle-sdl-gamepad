@@ -3,8 +3,8 @@ const builtin = @import("builtin");
 
 /// Shared windowless-SDL desktop gamepad source (core#28 relocation).
 ///
-/// Exposes ONE `sdl_gamepad` module that the desktop render backends (raylib,
-/// bgfx, wgpu) depend on (each from its `build.zig.zon`). The module imports labelle-core under the `"labelle_core"`
+/// Exposes ONE `sdl_gamepad` module that the desktop render backends (bgfx,
+/// wgpu) depend on (each from its `build.zig.zon`). The module imports labelle-core under the `"labelle_core"`
 /// key for the `GamepadEvent`/`GamepadDescription` contract; the consuming
 /// backend `overrideImport`s its OWN unified core onto this module so the
 /// event types unify across the engine↔backend boundary (mirrors the
